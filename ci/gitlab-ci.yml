@@ -48,7 +48,9 @@ shoalcheck-gate:
     - grep " $ARCHIVE\$" checksums.txt | sha256sum -c -
     - tar xz -C /usr/local/bin -f "$ARCHIVE" shoalcheck
     - shoalcheck version
-    - echo "$KUBECONFIG_FILE" > "$CI_PROJECT_DIR/kubeconfig"
+    # KUBECONFIG_FILE holds the kubeconfig as written, or base64 of it: the app's "Set it up for me" stores base64,
+    # which GitLab can mask in every log.
+    - if printf '%s' "$KUBECONFIG_FILE" | grep -q apiVersion; then printf '%s\n' "$KUBECONFIG_FILE"; else printf '%s' "$KUBECONFIG_FILE" | base64 -d; fi > "$CI_PROJECT_DIR/kubeconfig"
   script:
     - export KUBECONFIG="$CI_PROJECT_DIR/kubeconfig"
     # THE BASELINE COMES FROM THE TARGET BRANCH on a merge request, never from the request itself: one that edits

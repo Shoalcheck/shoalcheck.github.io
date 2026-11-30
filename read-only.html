@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script>if(/(^|\.)shoalcheck\.com$/.test(location.hostname)){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K4B2HXD9');}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>What it does to your cluster — Shoalcheck</title>
-<meta name="description" content="The permission Shoalcheck asks for, written out: 47 resource types, get and list only, never watch. What it never requests, what it counts, and where the data goes. Every claim on this page names the file or the gate that holds it." />
+<meta name="description" content="The permission Shoalcheck asks for, written out: 57 resource types, get and list only, never watch. What it never requests, what it counts, and where the data goes. Every claim on this page names the file or the gate that holds it." />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#08080a" />
 <link rel="canonical" href="https://shoalcheck.com/read-only.html">
@@ -96,7 +97,7 @@
   <section class="ro-head">
     <div class="wrap">
       <div class="eyebrow">What it does to your cluster</div>
-      <h1 class="ro-title">It asks 47 questions, all of them <em>get</em> and <em>list</em>.</h1>
+      <h1 class="ro-title">It asks 57 questions, all of them <em>get</em> and <em>list</em>.</h1>
       <p class="ro-deck">
         Nothing is installed. Nothing runs after the command exits. The audit reads objects through the
         API server you already have credentials for, counts every request it makes, and prints that count
@@ -118,7 +119,7 @@
       <div class="eyebrow">The permission</div>
       <h2>One ClusterRole, and the binary prints it</h2>
       <p>
-        <code>deploy/rbac.yaml</code>, in every command-line download, is the exact access the collector needs — <strong>get and list, on 47
+        <code>deploy/rbac.yaml</code>, in every command-line download, is the exact access the collector needs — <strong>get and list, on 57
         resource types, and no <code>watch</code></strong>. An audit is one snapshot; a watch is a
         subscription, and this tool has no time axis to spend one on. Apply that role and nothing else, and
         the audit either completes or tells you which kind it was refused. It never turns a refusal into
@@ -150,12 +151,17 @@
         <li>kustomizations</li><li>helmreleases</li><li>ciliumnetworkpolicies</li>
         <li>ciliumclusterwidenetworkpolicies</li><li>globalnetworkpolicies</li><li>scaledobjects</li>
         <li>kafkas</li><li>gateways</li><li>httproutes</li><li>servicemonitors</li><li>podmonitors</li>
-        <li>alertmanagerconfigs</li><li>prometheuses</li>
+        <li>alertmanagerconfigs</li><li>prometheuses</li><li>validatingwebhookconfigurations</li>
+        <li>mutatingwebhookconfigurations</li><li>apiservices</li><li>verticalpodautoscalers</li>
+        <li>pods <span style="color:var(--fg-faint)">· metrics</span></li><li>rollouts</li><li>nodepools</li><li>csinodes</li>
+        <li>validatingadmissionpolicies</li><li>validatingadmissionpolicybindings</li>
       </ul>
       <p style="margin-top:var(--s-4);font-family:var(--font-mono);font-size:var(--t-xxs);color:var(--fg-faint)">
-        47 group/resource pairs, 46 distinct names — <code>networkpolicies</code> is asked twice, once of
-        Kubernetes and once of Calico, because they are different resources with the same word for a name.
-        The operator CRDs are read for spec and status. A cluster without them is not asked about them.
+        57 group/resource pairs, 55 distinct names — <code>networkpolicies</code> is asked twice, once of
+        Kubernetes and once of Calico, and <code>pods</code> twice, once of Kubernetes and once of the metrics API,
+        because they are different resources with the same word for a name. The operator CRDs, the admission policies, the webhook
+        configurations and the metrics are read for a few named fields and nothing else: never a webhook's
+        certificate or address. A cluster without them is not asked about them.
       </p>
     </div>
   </section>

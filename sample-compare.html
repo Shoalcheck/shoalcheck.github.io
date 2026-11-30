@@ -2,6 +2,7 @@
 <html lang="en" data-report>
 <head>
 <meta charset="utf-8">
+<script>if(/(^|\.)shoalcheck\.com$/.test(location.hostname)){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K4B2HXD9');}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoalcheck — kind test cluster</title>
 <style>
@@ -1809,6 +1810,10 @@ body { background: var(--bg); }
   .rulehead { display: flex; flex-wrap: wrap; gap: 4px var(--s2); }
 }
 
+/* A finding's facts (APP-01): key, value with its unit, and where it came from. */
+.facts-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+.facts-t td { padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+
 </style>
 </head>
 <body>
@@ -1816,6 +1821,7 @@ body { background: var(--bg); }
 
 <div class="app" id="app">
   <header class="top">
+    <a class="ghost home" href="https://shoalcheck.com/" aria-label="Back to shoalcheck.com" title="shoalcheck.com"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>shoalcheck.com</a>
     <span class="cl" id="t-cluster">—</span>
     <span class="dot">·</span><span id="t-where">—</span>
     <span class="dot">·</span><span id="t-at">—</span>
@@ -3866,8 +3872,14 @@ function wsMethod(rows, t) {
       ? '<div class="figs">' +
         '<div class="fig"><span class="v">' + num(D.trace.total) + '</span><span class="k">requests</span></div>' +
         '<div class="fig"><span class="v ' + (D.trace.writes ? 'bad' : 'ok') + '">' + num(D.trace.writes) + '</span><span class="k">object writes</span></div>' +
-        '<div class="fig"><span class="v sm">' + num(D.trace.streams) + '</span><span class="k">streams</span></div></div>' +
-        '<p class="note">Every request is counted by a recorder wrapped around the only transport the binary has. <b>Zero object writes is measured, not promised.</b></p>'
+        '<div class="fig"><span class="v sm">' + num(D.trace.streams) + '</span><span class="k">streams</span></div>' +
+        (D.trace.refused != null
+          ? '<div class="fig"><span class="v ' + (D.trace.refused ? 'bad' : 'ok') + '">' + num(D.trace.refused) + '</span><span class="k">refused by the guard</span></div>'
+          : '') + '</div>' +
+        '<p class="note">Every request is counted by a recorder wrapped around the only transport the binary has. <b>Zero object writes is measured, not promised.</b>' +
+        (D.trace.refused != null
+          ? ' The same transport refuses any request for a Secret, a ConfigMap, a pod\'s logs, an exec, an attach or a ServiceAccount token before it is sent; the guard\'s count is the last figure.'
+          : '') + '</p>'
       : D.illustrative
         ? '<p class="note"><b>Nothing to count: this sample contacted no cluster.</b> The engine read a synthetic snapshot of ' + esc(D.cluster) +
           '. On a reading of your own cluster this panel counts every request, every object write and every stream the run made, from a recorder wrapped around the only transport the binary has.</p>'
@@ -3938,7 +3950,7 @@ function wsMethod(rows, t) {
       '<div class="fig"><span class="v sm mono" style="font-size:13px">' + esc(D.method.window) + '</span><span class="k">usage window</span></div>' +
       '<div class="fig"><span class="v sm mono" style="font-size:13px">' + esc(D.method.engine) + '</span><span class="k">engine</span></div>' +
       '<div class="fig"><span class="v sm mono" style="font-size:13px">' + esc(D.method.tier || '—') + '</span><span class="k">map tier</span></div></div>',
-    basis: 'Read-only by construction: <b>get</b> and <b>list</b> only, and the binary contacts no service of ours. What it never reads — Secret and ConfigMap values, environment variables, logs, node shells — it says on every surface.' +
+    basis: 'Read-only by construction: <span class="mono">get</span> and <span class="mono">list</span> only, and the binary contacts no service of ours. What it never reads — Secret and ConfigMap values, environment variables, logs, node shells — it says on every surface.' +
       ((D.method.unread || []).length ? '<br>' + unreadBasis() : '')
   });
   return h;
@@ -5527,6 +5539,15 @@ function openFinding(id) {
   if (r[OWNER]) h += '<div class="sect"><span class="h">Owner</span><p class="mono">' + esc(r[OWNER]) + '</p></div>';
   if (m.e && m.e.length) h += '<div class="sect"><span class="h">Evidence</span><ul>' +
     m.e.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+  /* THE VALUES THE RULE JUDGED, AS VALUES (APP-01). Evidence is the printed form; facts are the same numbers typed
+     and keyed, with their unit and where each came from, so nothing here reads a number out of a sentence. */
+  if (d.f && d.f.length) h += '<div class="sect"><span class="h">Facts <em>' + (d.fn ? num(d.f.length) + ' of ' + num(d.fn) : num(d.f.length)) +
+    '</em></span><table class="facts-t"><tbody>' +
+    d.f.map(function (x) {
+      return '<tr><td class="mono">' + esc(x.k) + (x.s ? '<div class="dim">' + esc(x.s.k + ' ' + (x.s.n ? x.s.n + '/' : '') + x.s.m) + '</div>' : '') +
+        '</td><td class="mono">' + esc(typeof x.v === 'number' ? num(x.v) : String(x.v)) +
+        (x.u ? ' <span class="dim">' + esc(x.u) + '</span>' : '') + '</td><td class="dim">' + esc(x.b || '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
 
   /* ── remediation ───────────────────────────────────────────────────────────
      The half of an audit that says what to DO, and it had never reached a screen:
